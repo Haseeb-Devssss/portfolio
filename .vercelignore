@@ -1,0 +1,4 @@
+# Files for Claude Code only, not part of the website
+.claude
+CLAUDE.md
+README.md
