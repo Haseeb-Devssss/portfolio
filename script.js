@@ -132,3 +132,41 @@ document.querySelectorAll(".service-card").forEach((card) => {
     card.style.setProperty("--y", e.clientY - rect.top + "px");
   });
 });
+
+
+// ==========================================
+// 8. SCROLL REVEAL (elements fade up as you scroll to them)
+// ==========================================
+
+// Which elements should reveal. Items inside the same parent get a small
+// delay one after another (a "stagger"), so a row of cards doesn't pop in all at once.
+const revealGroups = [
+  ".section > .eyebrow, .section > .section-title, .section > .section-text",
+  ".service-card",
+  ".workflow",
+  ".about-text, .skills-card",
+  ".highlight",
+];
+
+revealGroups.forEach((selector) => {
+  document.querySelectorAll(selector).forEach((el) => {
+    el.classList.add("reveal");
+    const index = [...el.parentElement.children].indexOf(el);
+    el.style.setProperty("--delay", Math.min(index, 4) * 70 + "ms");
+  });
+});
+
+// IntersectionObserver tells us when an element enters the screen
+const observer = new IntersectionObserver(
+  (entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add("visible");
+        observer.unobserve(entry.target); // reveal only once
+      }
+    });
+  },
+  { rootMargin: "0px 0px -80px 0px" } // start a little before it's fully on screen
+);
+
+document.querySelectorAll(".reveal").forEach((el) => observer.observe(el));
