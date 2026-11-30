@@ -10,6 +10,7 @@
   --accent-2: #22d3ee; /* cyan */
   --gradient: linear-gradient(90deg, var(--accent), var(--accent-2));
   --border: rgba(255, 255, 255, 0.08);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1); /* strong ease-out: fast start, soft landing */
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -103,92 +104,190 @@ a { color: inherit; text-decoration: none; }
 .btn-small { padding: 10px 20px; font-size: 0.9rem; }
 
 /* ==========================================
-   4. BUBBLE NAVBAR
+   4. GLASS SIDEBAR NAV
+   Desktop: a slim rail on the left that opens on hover.
+   Phones/tablets: a dock floating at the bottom.
    ========================================== */
-.navbar {
+.sidebar {
+  --item: 48px;
   position: fixed;
-  top: 20px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(900px, calc(100% - 32px));
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  padding: 10px 10px 10px 24px;
-  border-radius: 999px;
-  background: rgba(22, 22, 31, 0.6);
-  border: 1px solid var(--border);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
   z-index: 100;
-  transition: top 0.3s, box-shadow 0.3s, background 0.3s;
-}
-
-/* Added by JavaScript when you scroll down */
-.navbar.scrolled {
-  top: 10px;
-  background: rgba(22, 22, 31, 0.85);
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
-}
-
-.logo { font-size: 1.4rem; font-weight: 700; }
-.logo span {
-  background: var(--gradient);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-.nav-links {
-  position: relative;
+  left: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: calc(var(--item) + 20px);
+  padding: 10px;
   display: flex;
-  gap: 4px;
+  flex-direction: column;
+  gap: 18px;
+  border-radius: 36px;
+  background:
+    linear-gradient(180deg, rgba(139, 92, 246, 0.28), rgba(22, 22, 31, 0.55) 55%, rgba(9, 9, 15, 0.7));
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 24px 60px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  overflow: hidden;
+  transition: width 0.4s var(--ease-out);
 }
-.nav-links a {
+
+.sidebar-top { position: relative; display: flex; align-items: center; gap: 12px; height: var(--item); }
+.sidebar-logo {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--item);
+  height: var(--item);
+  border-radius: 50%;
+  font-weight: 800;
+  font-size: 1.2rem;
+  color: #fff;
+  background:
+    radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.45), transparent 55%),
+    var(--gradient);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25), 0 6px 18px rgba(139, 92, 246, 0.45);
+}
+.sidebar-name { font-weight: 700; font-size: 1.15rem; white-space: nowrap; }
+.sidebar-name span { color: var(--accent-2); }
+.sidebar-toggle {
+  position: absolute;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.2s, transform 0.3s var(--ease-out);
+}
+.sidebar-toggle:hover { background: rgba(255, 255, 255, 0.2); }
+.sidebar-toggle svg { width: 16px; height: 16px; }
+
+.side-links { position: relative; display: flex; flex-direction: column; gap: 10px; }
+
+.side-link,
+.side-cta {
   position: relative;
   z-index: 1;
-  padding: 8px 18px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: var(--item);
+  padding: 0 14px;
   border-radius: 999px;
-  color: var(--muted);
-  transition: color 0.3s;
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: color 0.3s, background 0.2s;
 }
-.nav-links a:hover { color: var(--text); }
+.side-link svg,
+.side-cta svg,
+.sidebar-toggle svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.side-link.active { color: #0b0b12; background: transparent; box-shadow: none; }
+.side-cta { background: var(--gradient); color: #fff; }
 
-/* The bubble that slides behind the hovered link */
-.nav-bubble {
+/* The white pill that slides to the active section (JS sets --y / --x) */
+.side-pill {
   position: absolute;
   top: 0;
-  height: 100%;
+  left: 0;
+  width: 100%;
+  height: var(--item);
   border-radius: 999px;
-  background: rgba(139, 92, 246, 0.2);
-  border: 1px solid rgba(139, 92, 246, 0.4);
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(255, 255, 255, 0.18);
+  transform: translate(var(--x, 0), var(--y, 0));
+  transition: transform 0.45s var(--ease-out);
   opacity: 0;
-  transition: left 0.35s cubic-bezier(0.4, 0, 0.2, 1), width 0.35s, opacity 0.3s;
+}
+.side-pill.ready { opacity: 1; }
+
+/* Labels and name fade in only when the rail is open */
+.sidebar .label,
+.sidebar-name,
+.sidebar-toggle { opacity: 0; transition: opacity 0.2s ease; }
+
+.sidebar.open { width: 230px; }
+.sidebar.open .label,
+.sidebar.open .sidebar-name,
+.sidebar.open .sidebar-toggle { opacity: 1; transition-delay: 0.12s; }
+.sidebar.pinned .sidebar-toggle { transform: rotate(180deg); }
+
+@media (hover: hover) and (pointer: fine) {
+  .side-link:not(.active):hover,
+  .sidebar-toggle:hover { background: rgba(255, 255, 255, 0.14); }
 }
 
-/* Hamburger: two lines that turn into an X */
-.menu-btn {
-  display: none;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: 1px solid var(--border);
-  background: var(--bg-light);
-  cursor: pointer;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: 6px;
+/* Leave room for the rail on desktop */
+@media (min-width: 1024px) and (hover: hover) {
+  body { padding-left: 96px; }
 }
-.menu-btn span {
-  width: 18px;
-  height: 2px;
-  background: var(--text);
-  transition: transform 0.3s;
+
+/* Phones and touch tablets: bottom dock */
+@media (max-width: 1023px), (hover: none) {
+  .sidebar {
+    --item: 46px;
+    top: auto;
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    width: auto;
+    padding: 8px;
+    flex-direction: row;
+    border-radius: 999px;
+  }
+  .sidebar-top, .side-cta { display: none; }
+  .side-links { flex-direction: row; gap: 6px; }
+  .side-link { width: var(--item); padding: 0; justify-content: center; }
+  .side-link .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .side-pill { width: var(--item); }
+  .sidebar.open { width: auto; }
+  body { padding-bottom: 80px; }
 }
-.menu-btn.open span:first-child { transform: translateY(4px) rotate(45deg); }
-.menu-btn.open span:last-child { transform: translateY(-4px) rotate(-45deg); }
+
+/* Tiny stars in the background, like a night sky */
+.stars {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.55;
+  background-image:
+    radial-gradient(1.5px 1.5px at 12% 18%, #fff, transparent),
+    radial-gradient(1px 1px at 28% 72%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 43% 12%, #fff, transparent),
+    radial-gradient(1px 1px at 57% 44%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 71% 26%, #fff, transparent),
+    radial-gradient(1px 1px at 84% 63%, #fff, transparent),
+    radial-gradient(1px 1px at 92% 9%, #fff, transparent),
+    radial-gradient(1px 1px at 6% 88%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 66% 86%, #fff, transparent),
+    radial-gradient(1px 1px at 36% 38%, #fff, transparent);
+  animation: twinkle 6s ease-in-out infinite alternate;
+}
+@keyframes twinkle { to { opacity: 0.25; } }
 
 /* ==========================================
    5. HERO
@@ -254,37 +353,8 @@ a { color: inherit; text-decoration: none; }
 .hero-buttons { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
 
 /* ==========================================
-   6. MOBILE (screens smaller than 768px)
+   6. REDUCED MOTION
    ========================================== */
-@media (max-width: 768px) {
-  .navbar > .btn-small { display: none; }
-  .menu-btn { display: flex; }
-
-  .nav-links {
-    position: absolute;
-    top: calc(100% + 12px);
-    left: 0;
-    right: 0;
-    flex-direction: column;
-    padding: 12px;
-    border-radius: 24px;
-    background: var(--bg-light);
-    border: 1px solid var(--border);
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
-    opacity: 0;
-    transform: translateY(-10px) scale(0.97);
-    pointer-events: none;
-    transition: opacity 0.3s, transform 0.3s;
-  }
-  .nav-links.open {
-    opacity: 1;
-    transform: none;
-    pointer-events: auto;
-  }
-  .nav-links a { padding: 12px 18px; }
-  .nav-bubble { display: none; }
-}
-
 /* Turn off animations for people who prefer less motion */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

@@ -1,45 +1,59 @@
 // ==========================================
-// 1. MOBILE MENU
+// 1. GLASS SIDEBAR NAV
 // ==========================================
-const menuBtn = document.getElementById("menuBtn");
-const navLinks = document.getElementById("navLinks");
+const sidebar = document.getElementById("sidebar");
+const sideLinks = [...document.querySelectorAll(".side-link")];
+const sidePill = document.getElementById("sidePill");
+const sidebarToggle = document.getElementById("sidebarToggle");
+const isRail = () => window.matchMedia("(min-width: 1024px) and (hover: hover)").matches;
 
-menuBtn.addEventListener("click", () => {
-  navLinks.classList.toggle("open");
-  menuBtn.classList.toggle("open");
+// Open on hover / keyboard focus; the chevron keeps it open ("pinned")
+function setOpen(open) {
+  sidebar.classList.toggle("open", open || sidebar.classList.contains("pinned"));
+}
+sidebar.addEventListener("mouseenter", () => isRail() && setOpen(true));
+sidebar.addEventListener("mouseleave", () => setOpen(false));
+sidebar.addEventListener("focusin", () => isRail() && setOpen(true));
+sidebar.addEventListener("focusout", (e) => { if (!sidebar.contains(e.relatedTarget)) setOpen(false); });
+sidebarToggle.addEventListener("click", () => {
+  const pinned = sidebar.classList.toggle("pinned");
+  sidebarToggle.setAttribute("aria-pressed", String(pinned));
+  sidebarToggle.setAttribute("aria-label", pinned ? "Let menu close" : "Keep menu open");
+  setOpen(pinned);
 });
 
-navLinks.querySelectorAll("a").forEach((link) => {
-  link.addEventListener("click", () => {
-    navLinks.classList.remove("open");
-    menuBtn.classList.remove("open");
+// Slide the white pill behind the active link
+function movePill(link) {
+  sidePill.style.setProperty("--x", link.offsetLeft + "px");
+  sidePill.style.setProperty("--y", link.offsetTop + "px");
+  sidePill.classList.add("ready");
+}
+function setActive(id) {
+  sideLinks.forEach((link) => {
+    const on = link.dataset.section === id;
+    link.classList.toggle("active", on);
+    if (on) {
+      link.setAttribute("aria-current", "true");
+      movePill(link);
+    } else {
+      link.removeAttribute("aria-current");
+    }
   });
+}
+
+// Scroll spy: whichever section crosses the middle of the screen is active
+const spy = new IntersectionObserver(
+  (entries) => entries.forEach((e) => e.isIntersecting && setActive(e.target.id)),
+  { rootMargin: "-45% 0px -50% 0px" }
+);
+sideLinks.forEach((link) => {
+  const section = document.getElementById(link.dataset.section);
+  if (section) spy.observe(section);
 });
-
-// ==========================================
-// 2. NAVBAR SHRINKS WHEN YOU SCROLL
-// ==========================================
-const navbar = document.getElementById("navbar");
-
-window.addEventListener("scroll", () => {
-  navbar.classList.toggle("scrolled", window.scrollY > 50);
-});
-
-// ==========================================
-// 3. SLIDING BUBBLE BEHIND NAV LINKS
-// ==========================================
-const bubble = document.getElementById("navBubble");
-
-navLinks.querySelectorAll("a").forEach((link) => {
-  link.addEventListener("mouseenter", () => {
-    bubble.style.left = link.offsetLeft + "px";
-    bubble.style.width = link.offsetWidth + "px";
-    bubble.style.opacity = "1";
-  });
-});
-
-navLinks.addEventListener("mouseleave", () => {
-  bubble.style.opacity = "0";
+setActive("home");
+window.addEventListener("resize", () => {
+  const active = document.querySelector(".side-link.active");
+  if (active) movePill(active);
 });
 
 // ==========================================
