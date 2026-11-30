@@ -1,0 +1,12 @@
+{
+  "name": "haseeb-portfolio",
+  "private": true,
+  "type": "module",
+  "description": "Portfolio site plus live demos (AI chatbot, n8n lead automation). Static files + Vercel functions in /api.",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.12.0"
+  }
+}

@@ -146,6 +146,8 @@ const revealGroups = [
   ".workflow",
   ".about-text, .skills-card",
   ".highlight",
+  ".project-card",
+  ".contact-form",
 ];
 
 revealGroups.forEach((selector) => {
@@ -170,3 +172,44 @@ const observer = new IntersectionObserver(
 );
 
 document.querySelectorAll(".reveal").forEach((el) => observer.observe(el));
+
+// ==========================================
+// 9. CONTACT FORM (sends to /api/lead, which forwards to the n8n workflow)
+// ==========================================
+const contactForm = document.getElementById("contactForm");
+const formStatus = document.getElementById("formStatus");
+
+contactForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const data = Object.fromEntries(new FormData(contactForm));
+  formStatus.className = "form-status";
+
+  if (!data.name.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) {
+    formStatus.textContent = "Please add your name and a valid email.";
+    formStatus.classList.add("error");
+    return;
+  }
+
+  const button = contactForm.querySelector("button");
+  button.disabled = true;
+  formStatus.textContent = "Sending…";
+  data.source = "portfolio";
+
+  try {
+    const res = await fetch("/api/lead", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    });
+    const result = await res.json();
+    if (!result.ok) throw new Error(result.error);
+    contactForm.reset();
+    formStatus.textContent = "Thanks! Your message is in. Check your inbox for a reply shortly.";
+    formStatus.classList.add("ok");
+  } catch (error) {
+    formStatus.textContent = error.message || "Something went wrong. Please try again.";
+    formStatus.classList.add("error");
+  } finally {
+    button.disabled = false;
+  }
+});
