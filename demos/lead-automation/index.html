@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Summit Roofing | Lead Automation Demo</title>
+  <meta name="description" content="Live demo: a quote form that triggers an n8n workflow. It scores the lead, has AI write a personal reply, logs it to Google Sheets and alerts the owner. Built by Haseeb Khan.">
+  <style>
+    :root {
+      --ink: #1c1917;
+      --muted: #6b625c;
+      --brand: #c2410c;
+      --brand-dark: #9a3412;
+      --soft: #fff7ed;
+      --line: #eadfd6;
+      --ok: #15803d;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: #fffdfb; line-height: 1.6; }
+    .demo-bar { background: #111827; color: #e5e7eb; font-size: 0.85rem; text-align: center; padding: 8px 16px; }
+    .demo-bar a { color: #67e8f9; font-weight: 600; }
+
+    header { max-width: 1100px; margin: 0 auto; padding: 20px 16px; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+    .logo { font-weight: 800; font-size: 1.3rem; }
+    .logo span { color: var(--brand); }
+    .phone { font-weight: 700; color: var(--brand-dark); white-space: nowrap; }
+
+    main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 64px; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; }
+    h1 { font-size: clamp(2rem, 4.5vw, 3rem); line-height: 1.15; }
+    h1 em { font-style: normal; color: var(--brand); }
+    .lead { color: var(--muted); font-size: 1.1rem; margin: 16px 0 24px; }
+    .trust { display: flex; flex-wrap: wrap; gap: 10px; }
+    .trust span { background: var(--soft); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; font-size: 0.9rem; }
+
+    form { background: #fff; border: 1px solid var(--line); border-radius: 24px; padding: 28px; box-shadow: 0 20px 50px rgba(28, 25, 23, 0.08); display: grid; gap: 14px; }
+    form h2 { font-size: 1.3rem; }
+    label { display: grid; gap: 4px; font-size: 0.9rem; font-weight: 600; }
+    input, select, textarea { width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; font: inherit; font-size: 16px; font-weight: 400; background: #fff; }
+    input:focus, select:focus, textarea:focus { outline: 2px solid var(--brand); outline-offset: 1px; }
+    textarea { min-height: 90px; resize: vertical; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .hp { position: absolute; left: -9999px; }
+    button { padding: 14px; border: 0; border-radius: 999px; background: var(--brand); color: #fff; font-weight: 700; font-size: 1rem; cursor: pointer; transition: background 0.2s; }
+    button:hover { background: var(--brand-dark); }
+    button:disabled { opacity: 0.6; cursor: default; }
+    .fill { background: transparent; color: var(--brand-dark); border: 1px dashed var(--brand); padding: 8px; font-size: 0.85rem; }
+    .fill:hover { background: var(--soft); }
+    .err { color: #b91c1c; font-size: 0.9rem; min-height: 1.2em; }
+
+    /* "What happens next" pipeline */
+    .pipeline { margin-top: 32px; background: #fff; border: 1px solid var(--line); border-radius: 24px; padding: 24px; }
+    .pipeline h3 { font-size: 1rem; margin-bottom: 4px; }
+    .pipeline > p { color: var(--muted); font-size: 0.9rem; margin-bottom: 16px; }
+    .steps { list-style: none; display: grid; gap: 10px; }
+    .steps li { display: grid; grid-template-columns: 36px 1fr; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: #fffdfb; transition: border-color 0.3s, background 0.3s; }
+    .steps .ic { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--soft); font-size: 1.1rem; }
+    .steps strong { display: block; font-size: 0.95rem; }
+    .steps small { color: var(--muted); }
+    .steps li.active { border-color: var(--brand); background: var(--soft); }
+    .steps li.done { border-color: #bbf7d0; background: #f0fdf4; }
+    .steps li.done .ic { background: #dcfce7; }
+
+    .success { display: none; text-align: center; padding: 12px; }
+    .success.show { display: block; }
+    .success strong { color: var(--ok); font-size: 1.2rem; display: block; }
+
+    @media (max-width: 860px) {
+      main { grid-template-columns: 1fr; }
+      .row { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-bar">
+    Live demo: Summit Roofing is a fictional company. The automation behind this form was built by
+    <a href="/">Haseeb Khan</a> with n8n + AI.
+  </div>
+
+  <header>
+    <div class="logo">Summit <span>Roofing &amp; Solar</span></div>
+    <div class="phone">📞 (720) 555-0188</div>
+  </header>
+
+  <main>
+    <section>
+      <h1>Free roof &amp; solar quote in <em>24 hours</em>.</h1>
+      <p class="lead">Denver's family-owned roofing team. Tell us what you need and we'll reply right away.</p>
+      <div class="trust"><span>⭐ 4.9 from 380 reviews</span><span>🛡 Licensed &amp; insured</span><span>⛈ Storm damage experts</span></div>
+
+      <div class="pipeline" aria-live="polite">
+        <h3>⚡ What happens when you submit (the automation)</h3>
+        <p>Every step below runs automatically in n8n, in about 10 seconds, with no one touching it.</p>
+        <ol class="steps" id="steps">
+          <li><span class="ic">📝</span><div><strong>Lead received</strong><small>Website form sends it to an n8n webhook</small></div></li>
+          <li><span class="ic">🎯</span><div><strong>Lead scored</strong><small>Hot / Warm / Cold from service, urgency &amp; details</small></div></li>
+          <li><span class="ic">🤖</span><div><strong>AI writes a personal reply</strong><small>Based on what this customer actually asked</small></div></li>
+          <li><span class="ic">📊</span><div><strong>Saved to Google Sheets</strong><small>The owner's lead list, always up to date</small></div></li>
+          <li><span class="ic">✉️</span><div><strong>Reply emailed to the customer</strong><small>Sent from the business's Gmail</small></div></li>
+          <li><span class="ic">📱</span><div><strong>Hot leads alert the owner</strong><small>Instant Telegram message to call them first</small></div></li>
+        </ol>
+      </div>
+    </section>
+
+    <section>
+      <form id="quoteForm" novalidate>
+        <h2>Get your free quote</h2>
+        <button type="button" class="fill" id="fillDemo">✨ Fill with example data (for the demo)</button>
+        <div class="row">
+          <label>Full name<input name="name" required maxlength="100" autocomplete="name"></label>
+          <label>Phone<input name="phone" type="tel" maxlength="40" autocomplete="tel"></label>
+        </div>
+        <label>Email (we'll send your reply here)<input name="email" type="email" required maxlength="200" autocomplete="email"></label>
+        <label>What do you need?
+          <select name="service">
+            <option>Roof replacement</option>
+            <option>Roof repair</option>
+            <option>Storm damage repair</option>
+            <option>Solar installation</option>
+            <option>Gutter cleaning</option>
+            <option>Free inspection</option>
+          </select>
+        </label>
+        <label>Tell us a bit more<textarea name="message" maxlength="1000" placeholder="e.g. Hail storm last week, a few shingles missing and a small leak in the attic."></textarea></label>
+        <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <button type="submit" id="submitBtn">Get my free quote →</button>
+        <div class="err" id="err" role="alert"></div>
+        <div class="success" id="success">
+          <strong>✅ Request received!</strong>
+          <span>Check your inbox: a personal reply is on its way.</span>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    const form = document.getElementById("quoteForm");
+    const steps = [...document.querySelectorAll("#steps li")];
+    const err = document.getElementById("err");
+    const btn = document.getElementById("submitBtn");
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    document.getElementById("fillDemo").addEventListener("click", () => {
+      form.name.value = "Sarah Miller";
+      form.phone.value = "(720) 555-0199";
+      form.service.value = "Storm damage repair";
+      form.message.value = "Hail storm on Sunday. Water is coming through the ceiling in the upstairs bedroom. Need someone ASAP, and I'll be filing an insurance claim.";
+      form.email.focus();
+      err.textContent = "Add your own email to receive the AI reply.";
+    });
+
+    // Light up the pipeline one step at a time while the request runs.
+    function animateSteps() {
+      steps.forEach((s) => s.classList.remove("active", "done"));
+      if (reduceMotion) { steps.forEach((s) => s.classList.add("done")); return Promise.resolve(); }
+      return steps.reduce((p, step) => p.then(() => new Promise((resolve) => {
+        step.classList.add("active");
+        setTimeout(() => { step.classList.replace("active", "done"); resolve(); }, 650);
+      })), Promise.resolve());
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      err.textContent = "";
+      const data = Object.fromEntries(new FormData(form));
+      if (!data.name.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) {
+        err.textContent = "Please enter your name and a valid email.";
+        return;
+      }
+      data.source = "roofing-form";
+      btn.disabled = true;
+      btn.textContent = "Sending…";
+      document.querySelector(".pipeline").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "nearest" });
+
+      try {
+        const [res] = await Promise.all([
+          fetch("/api/lead", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }).then((r) => r.json()),
+          animateSteps(),
+        ]);
+        if (!res.ok) throw new Error(res.error);
+        document.getElementById("success").classList.add("show");
+        btn.textContent = "Sent ✓";
+      } catch (error) {
+        err.textContent = error.message || "Something went wrong. Please try again.";
+        btn.disabled = false;
+        btn.textContent = "Get my free quote →";
+      }
+    });
+  </script>
+</body>
+</html>

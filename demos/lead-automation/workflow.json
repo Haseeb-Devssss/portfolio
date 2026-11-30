@@ -1,0 +1,256 @@
+{
+  "name": "Lead → AI reply → Sheet → Owner alert (demo)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lead-intake",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "2744637c-e7fb-4004-948f-e0fbf8ecd949",
+      "name": "New lead (Webhook)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "8cd33afd-d2fc-4825-a472-44d1ea51f553"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Works for leads from both demos (and any website form).\n// Gives each lead a priority so the owner knows who to call first.\nconst BUSINESSES = {\n  'roofing-form':   { name: 'Summit Roofing & Solar', owner: 'Mike' },\n  'dental-chatbot': { name: 'BrightSmile Dental',     owner: 'Dr. Lopez' },\n  'portfolio':      { name: 'Haseeb Khan',            owner: 'Haseeb' },\n};\nconst HIGH_VALUE = ['roof replacement', 'solar installation', 'storm damage repair', 'invisalign consult', 'implant consult'];\nconst URGENT = /(asap|urgent|today|this week|leak|storm|emergency|pain|broken|insurance claim)/i;\n\nreturn $input.all().map((item) => {\n  const lead = item.json.body ?? item.json;   // the Webhook node puts the POST data in \"body\"\n  const text = `${lead.service || ''} ${lead.message || ''}`;\n  let score = 0;\n  if (HIGH_VALUE.includes((lead.service || '').toLowerCase())) score += 2;\n  if (URGENT.test(text)) score += 2;\n  if (lead.phone) score += 1;\n  if ((lead.message || '').length > 40) score += 1;\n\n  const business = BUSINESSES[lead.source] || { name: 'our team', owner: 'the owner' };\n  return {\n    json: {\n      submittedAt: lead.submittedAt || new Date().toISOString(),\n      name: lead.name || '',\n      email: lead.email || '',\n      phone: lead.phone || '',\n      service: lead.service || '',\n      message: lead.message || '',\n      source: lead.source || 'website',\n      business: business.name,\n      owner: business.owner,\n      score,\n      priority: score >= 4 ? 'Hot' : score >= 2 ? 'Warm' : 'Cold',\n    },\n  };\n});"
+      },
+      "id": "573efc97-9d7e-4c04-a93b-c6b72bfecc62",
+      "name": "Score lead",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2026-10-21"
+            },
+            {
+              "name": "anthropic-beta",
+              "value": "server-side-fallback-2026-07-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  model: \"claude-opus-5-5\",\n  max_tokens: 2048,\n  fallbacks: \"default\",\n  output_config: {\n    effort: \"low\",\n    format: {\n      type: \"json_schema\",\n      schema: {\n        type: \"object\",\n        properties: { subject: { type: \"string\" }, body: { type: \"string\" } },\n        required: [\"subject\", \"body\"],\n        additionalProperties: false\n      }\n    }\n  },\n  system: \"You write the first reply email to a new customer enquiry for a small business. Write as the business's front-desk team. Be warm, specific to what the customer asked, and brief: 60-110 words, plain text, no markdown. Mention their requested service, say the team will contact them within 1 business day (or today if it sounds urgent), and end with the business name. Never invent prices, dates or promises.\",\n  messages: [{\n    role: \"user\",\n    content: \"Business: \" + $json.business + \"\\nCustomer name: \" + $json.name + \"\\nService requested: \" + $json.service + \"\\nTheir message: \" + ($json.message || \"(none)\") + \"\\nPriority: \" + $json.priority\n  }]\n}) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "301f7678-ddf5-4142-860c-57050dbeb7f7",
+      "name": "AI writes reply",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        300
+      ],
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2
+    },
+    {
+      "parameters": {
+        "jsCode": "// Combine the lead with the AI-written email.\n// If the AI call failed, fall back to a simple template so the customer still gets a reply.\nconst leads = $('Score lead').all();\n\nreturn $input.all().map((item, i) => {\n  const lead = leads[i].json;\n  const first = (lead.name || 'there').split(' ')[0];\n  let subject = `Thanks for contacting ${lead.business}, ${first}!`;\n  let body = `Hi ${first},\\n\\nThanks for reaching out about ${lead.service || 'your enquiry'}. We've received your details and someone from our team will contact you within 1 business day.\\n\\nBest regards,\\n${lead.business}`;\n  let aiWritten = false;\n\n  try {\n    const textBlock = (item.json.content || []).find((b) => b.type === 'text');\n    if (item.json.stop_reason !== 'refusal' && textBlock) {\n      const parsed = JSON.parse(textBlock.text);\n      if (parsed.subject && parsed.body) {\n        subject = parsed.subject;\n        body = parsed.body;\n        aiWritten = true;\n      }\n    }\n  } catch (e) {\n    // keep the template reply\n  }\n\n  return { json: { ...lead, replySubject: subject, replyBody: body, aiWritten } };\n});"
+      },
+      "id": "c149e684-912d-4c3e-a1a8-e2deef670b81",
+      "name": "Add AI email to lead",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "PASTE_YOUR_GOOGLE_SHEET_URL_HERE"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Leads"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "6212e56e-8a25-4f59-a264-e068ca6b0c52",
+      "name": "Save to Google Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        900,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.email }}",
+        "subject": "={{ $json.replySubject }}",
+        "emailType": "text",
+        "message": "={{ $json.replyBody }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "b4bbf2c8-bab8-4db1-8c4c-35ab3647b4f8",
+      "name": "Email the customer",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        900,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "15d2280d-182d-4132-9b7c-4672afcad953",
+              "leftValue": "={{ $json.priority }}",
+              "rightValue": "Hot",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "5416ae01-71bc-4972-a40c-b5cc9d332eb1",
+      "name": "Hot lead?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        900,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "PASTE_YOUR_TELEGRAM_CHAT_ID",
+        "text": "=🔥 HOT lead for {{ $json.business }}\n\n👤 {{ $json.name }}\n🛠 {{ $json.service }}\n📧 {{ $json.email }}\n📞 {{ $json.phone || '-' }}\n💬 {{ $json.message || '-' }}\n\n✅ AI reply already sent to the customer.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "ce27ce92-3567-4913-a204-44d845c1d5fc",
+      "name": "Alert owner on Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1120,
+        460
+      ]
+    }
+  ],
+  "connections": {
+    "New lead (Webhook)": {
+      "main": [
+        [
+          {
+            "node": "Score lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score lead": {
+      "main": [
+        [
+          {
+            "node": "AI writes reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI writes reply": {
+      "main": [
+        [
+          {
+            "node": "Add AI email to lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add AI email to lead": {
+      "main": [
+        [
+          {
+            "node": "Save to Google Sheet",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Email the customer",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Hot lead?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hot lead?": {
+      "main": [
+        [
+          {
+            "node": "Alert owner on Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
