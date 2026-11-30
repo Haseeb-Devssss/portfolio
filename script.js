@@ -204,8 +204,10 @@ contactForm.addEventListener("submit", async (e) => {
     const result = await res.json();
     if (!result.ok) throw new Error(result.error);
     contactForm.reset();
-    formStatus.textContent = "Thanks! Your message is in. Check your inbox for a reply shortly.";
-    formStatus.classList.add("ok");
+    formStatus.textContent = result.forwarded
+      ? "Thanks! Your message is in. Check your inbox for a reply shortly."
+      : "Sorry, my inbox isn't connected right now, so this didn't reach me. Please message me on LinkedIn or Fiverr instead.";
+    formStatus.classList.add(result.forwarded ? "ok" : "error");
   } catch (error) {
     formStatus.textContent = error.message || "Something went wrong. Please try again.";
     formStatus.classList.add("error");
