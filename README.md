@@ -1,4 +1,4 @@
-# Haseeb Khan | AI Automation & Web Developer
+# Haseeb Ur Rehman | AI Automation & Web Developer
 
 My personal portfolio website. I build modern websites, AI chatbots and automated business workflows with **n8n** and **Make**.
 

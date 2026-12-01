@@ -1,45 +1,59 @@
 // ==========================================
-// 1. MOBILE MENU
+// 1. GLASS SIDEBAR NAV
 // ==========================================
-const menuBtn = document.getElementById("menuBtn");
-const navLinks = document.getElementById("navLinks");
+const sidebar = document.getElementById("sidebar");
+const sideLinks = [...document.querySelectorAll(".side-link")];
+const sidePill = document.getElementById("sidePill");
+const sidebarToggle = document.getElementById("sidebarToggle");
+const isRail = () => window.matchMedia("(min-width: 1024px) and (hover: hover)").matches;
 
-menuBtn.addEventListener("click", () => {
-  navLinks.classList.toggle("open");
-  menuBtn.classList.toggle("open");
+// Open on hover / keyboard focus; the chevron keeps it open ("pinned")
+function setOpen(open) {
+  sidebar.classList.toggle("open", open || sidebar.classList.contains("pinned"));
+}
+sidebar.addEventListener("mouseenter", () => isRail() && setOpen(true));
+sidebar.addEventListener("mouseleave", () => setOpen(false));
+sidebar.addEventListener("focusin", () => isRail() && setOpen(true));
+sidebar.addEventListener("focusout", (e) => { if (!sidebar.contains(e.relatedTarget)) setOpen(false); });
+sidebarToggle.addEventListener("click", () => {
+  const pinned = sidebar.classList.toggle("pinned");
+  sidebarToggle.setAttribute("aria-pressed", String(pinned));
+  sidebarToggle.setAttribute("aria-label", pinned ? "Let menu close" : "Keep menu open");
+  setOpen(pinned);
 });
 
-navLinks.querySelectorAll("a").forEach((link) => {
-  link.addEventListener("click", () => {
-    navLinks.classList.remove("open");
-    menuBtn.classList.remove("open");
+// Slide the white pill behind the active link
+function movePill(link) {
+  sidePill.style.setProperty("--x", link.offsetLeft + "px");
+  sidePill.style.setProperty("--y", link.offsetTop + "px");
+  sidePill.classList.add("ready");
+}
+function setActive(id) {
+  sideLinks.forEach((link) => {
+    const on = link.dataset.section === id;
+    link.classList.toggle("active", on);
+    if (on) {
+      link.setAttribute("aria-current", "true");
+      movePill(link);
+    } else {
+      link.removeAttribute("aria-current");
+    }
   });
+}
+
+// Scroll spy: whichever section crosses the middle of the screen is active
+const spy = new IntersectionObserver(
+  (entries) => entries.forEach((e) => e.isIntersecting && setActive(e.target.id)),
+  { rootMargin: "-45% 0px -50% 0px" }
+);
+sideLinks.forEach((link) => {
+  const section = document.getElementById(link.dataset.section);
+  if (section) spy.observe(section);
 });
-
-// ==========================================
-// 2. NAVBAR SHRINKS WHEN YOU SCROLL
-// ==========================================
-const navbar = document.getElementById("navbar");
-
-window.addEventListener("scroll", () => {
-  navbar.classList.toggle("scrolled", window.scrollY > 50);
-});
-
-// ==========================================
-// 3. SLIDING BUBBLE BEHIND NAV LINKS
-// ==========================================
-const bubble = document.getElementById("navBubble");
-
-navLinks.querySelectorAll("a").forEach((link) => {
-  link.addEventListener("mouseenter", () => {
-    bubble.style.left = link.offsetLeft + "px";
-    bubble.style.width = link.offsetWidth + "px";
-    bubble.style.opacity = "1";
-  });
-});
-
-navLinks.addEventListener("mouseleave", () => {
-  bubble.style.opacity = "0";
+setActive("home");
+window.addEventListener("resize", () => {
+  const active = document.querySelector(".side-link.active");
+  if (active) movePill(active);
 });
 
 // ==========================================
@@ -59,42 +73,50 @@ document.querySelectorAll(".magnetic").forEach((btn) => {
 });
 
 // ==========================================
-// 5. TYPING EFFECT
+// 5. HERO: AUTOMATION CARD PLAYS STEP BY STEP
 // ==========================================
-const words = ["websites", "AI chatbots", "automations", "n8n workflows", "landing pages"];
-const typed = document.getElementById("typed");
+const flowCard = document.getElementById("flowCard");
+const flowSteps = [...flowCard.querySelectorAll(".flow-step")];
+const flowFoot = document.getElementById("flowFoot");
+const flowTimer = document.getElementById("flowTimer");
+const stepTimes = flowSteps.map((step) => parseFloat(step.querySelector("em").textContent));
+let flowRun = 0;      // bumps on every restart so old timers stop
+let flowVisible = false;
 
-let wordIndex = 0;
-let charIndex = words[0].length;
-let deleting = true;
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function typeLoop() {
-  const word = words[wordIndex];
-  typed.textContent = word.slice(0, charIndex);
+async function playFlow() {
+  const run = ++flowRun;
+  flowCard.classList.add("playing");
+  [...flowSteps, flowFoot].forEach((el) => el.classList.remove("show", "current"));
+  flowTimer.textContent = "0.0s";
+  await wait(500);
 
-  if (deleting) {
-    charIndex--;
-    if (charIndex === 0) {
-      deleting = false;
-      wordIndex = (wordIndex + 1) % words.length; // next word, back to 0 at the end
-    }
-  } else {
-    charIndex++;
-    if (charIndex === words[wordIndex].length) {
-      deleting = true;
-      setTimeout(typeLoop, 1800); // pause on the full word
-      return;
-    }
+  for (let i = 0; i < flowSteps.length; i++) {
+    if (run !== flowRun) return;
+    flowSteps[i - 1]?.classList.remove("current");
+    flowSteps[i].classList.add("show", "current");
+    flowTimer.textContent = stepTimes[i].toFixed(1) + "s";
+    await wait(850);
   }
-
-  setTimeout(typeLoop, deleting ? 50 : 100);
+  if (run !== flowRun) return;
+  flowSteps.at(-1).classList.remove("current");
+  flowFoot.classList.add("show");
+  await wait(3200);
+  if (run === flowRun && flowVisible && !document.hidden) playFlow();
 }
 
-// Skip the animation for people who prefer less motion
+// Show everything at once for people who prefer less motion
 if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-  setTimeout(typeLoop, 1800);
+  new IntersectionObserver(([entry]) => {
+    const wasVisible = flowVisible;
+    flowVisible = entry.isIntersecting;
+    if (flowVisible && !wasVisible) playFlow();
+  }).observe(flowCard);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && flowVisible) playFlow();
+  });
 }
-
 
 // ==========================================
 // 6. CURSOR SPOTLIGHT (only on devices with a mouse)
