@@ -73,42 +73,50 @@ document.querySelectorAll(".magnetic").forEach((btn) => {
 });
 
 // ==========================================
-// 5. TYPING EFFECT
+// 5. HERO: AUTOMATION CARD PLAYS STEP BY STEP
 // ==========================================
-const words = ["websites", "AI chatbots", "automations", "n8n workflows", "landing pages"];
-const typed = document.getElementById("typed");
+const flowCard = document.getElementById("flowCard");
+const flowSteps = [...flowCard.querySelectorAll(".flow-step")];
+const flowFoot = document.getElementById("flowFoot");
+const flowTimer = document.getElementById("flowTimer");
+const stepTimes = flowSteps.map((step) => parseFloat(step.querySelector("em").textContent));
+let flowRun = 0;      // bumps on every restart so old timers stop
+let flowVisible = false;
 
-let wordIndex = 0;
-let charIndex = words[0].length;
-let deleting = true;
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function typeLoop() {
-  const word = words[wordIndex];
-  typed.textContent = word.slice(0, charIndex);
+async function playFlow() {
+  const run = ++flowRun;
+  flowCard.classList.add("playing");
+  [...flowSteps, flowFoot].forEach((el) => el.classList.remove("show", "current"));
+  flowTimer.textContent = "0.0s";
+  await wait(500);
 
-  if (deleting) {
-    charIndex--;
-    if (charIndex === 0) {
-      deleting = false;
-      wordIndex = (wordIndex + 1) % words.length; // next word, back to 0 at the end
-    }
-  } else {
-    charIndex++;
-    if (charIndex === words[wordIndex].length) {
-      deleting = true;
-      setTimeout(typeLoop, 1800); // pause on the full word
-      return;
-    }
+  for (let i = 0; i < flowSteps.length; i++) {
+    if (run !== flowRun) return;
+    flowSteps[i - 1]?.classList.remove("current");
+    flowSteps[i].classList.add("show", "current");
+    flowTimer.textContent = stepTimes[i].toFixed(1) + "s";
+    await wait(850);
   }
-
-  setTimeout(typeLoop, deleting ? 50 : 100);
+  if (run !== flowRun) return;
+  flowSteps.at(-1).classList.remove("current");
+  flowFoot.classList.add("show");
+  await wait(3200);
+  if (run === flowRun && flowVisible && !document.hidden) playFlow();
 }
 
-// Skip the animation for people who prefer less motion
+// Show everything at once for people who prefer less motion
 if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-  setTimeout(typeLoop, 1800);
+  new IntersectionObserver(([entry]) => {
+    const wasVisible = flowVisible;
+    flowVisible = entry.isIntersecting;
+    if (flowVisible && !wasVisible) playFlow();
+  }).observe(flowCard);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && flowVisible) playFlow();
+  });
 }
-
 
 // ==========================================
 // 6. CURSOR SPOTLIGHT (only on devices with a mouse)

@@ -3,7 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Haseeb Khan | AI Automation & Web Developer</title>
+  <title>Haseeb Ur Rehman | AI Automation & Web Developer</title>
+  <meta name="description" content="Websites, AI chatbots and n8n automations that answer every lead in seconds. Try the live demos. Fixed prices, remote, worldwide.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
     <script>document.documentElement.classList.add("js");</script>
 </head>
@@ -16,7 +20,7 @@
   <!-- Glass sidebar: a rail on desktop (opens on hover), a dock at the bottom on phones -->
   <nav class="sidebar" id="sidebar" aria-label="Main">
     <div class="sidebar-top">
-      <a href="#home" class="sidebar-logo" aria-label="Haseeb Khan, back to top">H</a>
+      <a href="#home" class="sidebar-logo" aria-label="Haseeb Ur Rehman, back to top">H</a>
       <span class="sidebar-name">Haseeb<span>.</span></span>
       <button class="sidebar-toggle" id="sidebarToggle" type="button" aria-label="Keep menu open" aria-pressed="false">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
@@ -47,26 +51,82 @@
     </a>
   </nav>
 
-  <!-- Hero -->
+  <!-- ==========================================
+       HERO
+       ========================================== -->
   <section class="hero" id="home">
-    <p class="badge"><span class="dot"></span> Available for freelance work</p>
+    <div class="hero-copy">
+      <p class="badge"><span class="dot"></span> Booking new projects for December</p>
 
-    <h1>
-      I build <span class="typed" id="typed">websites</span><span class="caret"></span><br>
-      that save you time.
-    </h1>
+      <h1>Every lead answered in <span class="grad">10&nbsp;seconds</span>, not 10&nbsp;hours.</h1>
 
-    <p class="hero-text">
-      Hi, I'm Haseeb Khan. I help businesses get modern websites, AI chatbots
-      and automated workflows with n8n and Make.
-    </p>
+      <p class="hero-text">
+        I build websites, AI chatbots and n8n automations that capture your leads,
+        reply instantly and keep your CRM up to date, so you never lose a customer
+        to a slow reply.
+      </p>
 
-    <div class="hero-buttons">
-      <a href="#contact" class="btn magnetic">Start a Project <span class="arrow">→</span></a>
-      <a href="#projects" class="btn btn-outline magnetic">See My Work</a>
+      <div class="hero-buttons">
+        <a href="#contact" class="btn magnetic">Start a project <span class="arrow">→</span></a>
+        <a href="/demos/lead-automation/" class="btn btn-outline magnetic">Try a live demo</a>
+      </div>
+
+      <ul class="hero-proof">
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg> Live demos, not mockups</li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg> Fixed price, agreed upfront</li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg> Replies within 24 hours</li>
+      </ul>
+    </div>
+
+    <!-- Animated preview of the lead automation (decorative) -->
+    <div class="hero-visual" aria-hidden="true">
+      <div class="flow-card" id="flowCard">
+        <div class="flow-head">
+          <span class="flow-live"><span class="dot"></span> Lead automation</span>
+          <span class="flow-timer" id="flowTimer">0.0s</span>
+        </div>
+        <ol class="flow-steps">
+          <li class="flow-step" data-kind="form">
+            <span class="flow-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg></span>
+            <span class="flow-text"><strong>New lead: Sarah M.</strong><small>Storm damage repair · Denver</small></span>
+            <em>0.2s</em>
+          </li>
+          <li class="flow-step" data-kind="score">
+            <span class="flow-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></span>
+            <span class="flow-text"><strong>Scored: Hot lead</strong><small>Urgent + high-value service</small></span>
+            <em>0.9s</em>
+          </li>
+          <li class="flow-step" data-kind="ai">
+            <span class="flow-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2"/><circle cx="12" cy="12" r="3"/></svg></span>
+            <span class="flow-text"><strong>AI reply written</strong><small>“Hi Sarah, so sorry about the storm…”</small></span>
+            <em>6.8s</em>
+          </li>
+          <li class="flow-step" data-kind="sheet">
+            <span class="flow-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg></span>
+            <span class="flow-text"><strong>Saved to Google Sheets</strong><small>Row 128 · CRM updated</small></span>
+            <em>7.4s</em>
+          </li>
+          <li class="flow-step" data-kind="alert">
+            <span class="flow-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></span>
+            <span class="flow-text"><strong>Owner alerted on Telegram</strong><small>“Call Sarah first”</small></span>
+            <em>8.1s</em>
+          </li>
+        </ol>
+        <div class="flow-foot" id="flowFoot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg> Customer replied in 8.1 seconds</div>
+      </div>
+      <div class="float-chip chip-a"><strong>10s</strong> average reply</div>
+      <div class="float-chip chip-b"><strong>24/7</strong> AI chatbot</div>
+    </div>
+
+    <div class="tools">
+      <p>Works with the tools you already use</p>
+      <div class="tools-track">
+        <ul class="tools-list"><li>n8n</li><li>Make</li><li>Zapier</li><li>OpenAI</li><li>Claude</li><li>Shopify</li><li>Google Sheets</li><li>HubSpot</li><li>Airtable</li><li>WordPress</li><li>Gmail</li><li>WhatsApp</li><li>Next.js</li><li>Webflow</li></ul>
+        <ul class="tools-list" aria-hidden="true"><li>n8n</li><li>Make</li><li>Zapier</li><li>OpenAI</li><li>Claude</li><li>Shopify</li><li>Google Sheets</li><li>HubSpot</li><li>Airtable</li><li>WordPress</li><li>Gmail</li><li>WhatsApp</li><li>Next.js</li><li>Webflow</li></ul>
+      </div>
     </div>
   </section>
-  
+
   <!-- Cursor spotlight (follows the mouse) -->
   <div class="cursor-glow" id="cursorGlow"></div>
 
@@ -326,7 +386,7 @@
   </section>
 
   <footer class="footer">
-    <p>© 2026 Haseeb Khan · AI Automation &amp; Web Developer</p>
+    <p>© 2026 Haseeb Ur Rehman · AI Automation &amp; Web Developer</p>
   </footer>
 
   <script src="script.js"></script>
